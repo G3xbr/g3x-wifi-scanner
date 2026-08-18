@@ -35,7 +35,7 @@ void IRAM_ATTR on_csi(void *, wifi_csi_info_t *info) {
   }
   // Promiscuous mode hears every transmitter on the channel. Mixing neighbors,
   // clients and the AP makes the empty-room baseline multimodal and unstable.
-  // Keep only frames transmitted by the associated Ligga access point.
+  // Keep only frames transmitted by the associated access point.
   if (!g_ap_bssid_ready || memcmp(info->mac, g_ap_bssid, sizeof(g_ap_bssid)) != 0) {
     return;
   }

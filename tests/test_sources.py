@@ -27,13 +27,13 @@ def test_parse_ignores_logs_and_bad_frames() -> None:
 
 def test_netsh_channel_is_not_overwritten_by_utilization() -> None:
     text = """
-SSID 1 : ligga2
-    BSSID 1 : c2:84:e0:86:cb:84
+SSID 1 : MyWifi2G
+    BSSID 1 : aa:bb:cc:dd:ee:ff
          Sinal : 100%
          Banda : 2,4 GHz
          Canal : 1
              Utilização do canal: 71 (27 %)
 """
-    result = parse_netsh_text(text, ("ligga2",))
-    assert result["ligga2"][0]["channel"] == 1
-    assert result["ligga2"][0]["signal_percent"] == 100
+    result = parse_netsh_text(text, ("MyWifi2G",))
+    assert result["MyWifi2G"][0]["channel"] == 1
+    assert result["MyWifi2G"][0]["signal_percent"] == 100

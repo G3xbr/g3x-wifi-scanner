@@ -55,7 +55,7 @@ Deixe o servidor aberto. A sequência esperada é:
 1. Movimento ao sair.
 2. Depois de 45 s parecidos com o baseline: evento `departure`.
 3. Após mais 5 min vazios: `learning_active=true`.
-4. Ao voltar e perturbar o link Ligga ↔ ESP32 por 2 s: evento `arrival`.
+4. Ao voltar e perturbar o link AP ↔ ESP32 por 2 s: evento `arrival`.
 
 Se não houver `arrival`, os logs ainda permitem comparar
 `baseline_distance`, `motion_energy`, `anomaly_score` e RSSI antes/durante a

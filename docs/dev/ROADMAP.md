@@ -6,8 +6,8 @@ Documento operacional do desenvolvimento. Toda decisão, avanço, teste, bloquei
 
 Entregar um scanner WiFi local que use:
 
-- Huawei/Ligga como iluminador 2,4 GHz;
-- ESP32-D0WD-V3 (4 MB, COM3) para capturar CSI;
+- Roteador doméstico como iluminador 2,4 GHz;
+- ESP32-D0WD-V3 (4 MB, porta serial) para capturar CSI;
 - Realtek 8812BU para telemetria RSSI auxiliar;
 - PC Windows para processamento;
 - browser para visualização 3D de presença e movimento.
@@ -30,9 +30,9 @@ O MVP representa ocupação como campo volumétrico/“blob” 3D. Não promete 
 ## Arquitetura
 
 ```text
-Ligga 2,4 GHz ──RF──> ESP32 CSI ──serial COM3──┐
-                                               ├─> Python backend ──WS/HTTP──> Three.js
-Ligga/Twibi/vizinhos ──RSSI──> Realtek/netsh ──┘
+AP 2,4 GHz ──RF──> ESP32 CSI ──serial──┐
+                                       ├─> Python backend ──WS/HTTP──> Three.js
+AP/mesh/vizinhos ──RSSI──> Realtek/netsh ──┘
 ```
 
 ## Marcos
@@ -54,8 +54,8 @@ Ligga/Twibi/vizinhos ──RSSI──> Realtek/netsh ──┘
 - [x] Emitir frames JSONL compactos pela serial.
 - [x] Comandos seriais para status/configuração.
 - [x] Build reproduzível.
-- [x] Flash e boot smoke test na COM3.
-- [ ] Confirmar frames CSI reais após provisionar `ligga2`.
+- [x] Flash e boot smoke test na porta serial.
+- [ ] Confirmar frames CSI reais após provisionar `wifi_secrets.h`.
 
 ### M2 — Backend
 
@@ -96,7 +96,7 @@ Ligga/Twibi/vizinhos ──RSSI──> Realtek/netsh ──┘
 - [x] Teste UI/HTTP e asset Three.js offline.
 - [x] Simulação ponta a ponta.
 - [x] Build, flash e boot ESP32 real.
-- [ ] CSI real ponta a ponta (aguarda credencial `ligga2` no portal).
+- [ ] CSI real ponta a ponta (aguarda credenciais WiFi no firmware).
 - [x] Relatório final: parcialmente aprovado.
 
 ## Decisões técnicas
@@ -130,16 +130,16 @@ Ligga/Twibi/vizinhos ──RSSI──> Realtek/netsh ──┘
 ### 2026-08-16
 
 - Hardware confirmado:
-  - ESP32-D0WD-V3 rev 3.1, 4 MB, COM3;
-  - UGREEN CM493 / Realtek 8812BU funcional;
-  - Ligga `ligga2`/`ligga5` visível;
+  - ESP32-D0WD-V3 rev 3.1, 4 MB, porta serial;
+  - Adaptador Realtek 8812BU funcional;
+  - SSIDs 2,4 GHz / 5 GHz visíveis;
   - PC em Ethernet.
 - Confirmado que binário RuView S3/C6 não pode ser gravado no ESP32 clássico.
 - Definido desenvolvimento próprio com ESP-CSI e reaproveitamento conceitual do RuView.
 - Iniciada implementação integral do MVP.
 - Implementado backend Python: serial JSONL, simulador, RSSI/netsh, baseline,
   features, classificação, campo 20×20, HTTP e WebSocket.
-- Implementada UI Three.js offline com sala, Ligga, ESP32, volume animado,
+- Implementada UI Three.js offline com sala, AP, ESP32, volume animado,
   telemetria, calibração e histórico.
 - Implementado firmware PlatformIO para `esp32dev` usando callback CSI oficial,
   modo promíscuo, 16 bins, portal WiFi e comandos seriais.
@@ -147,20 +147,19 @@ Ligga/Twibi/vizinhos ──RSSI──> Realtek/netsh ──┘
   - RAM: 46.100 / 327.680 bytes (14,1%);
   - flash app: 868.333 / 1.310.720 bytes (66,2%);
   - artefato: 874.912 bytes.
-- Flash real aprovado no ESP32-D0WD-V3/COM3; hash verificado pelo esptool.
+- Flash real aprovado no ESP32-D0WD-V3; hash verificado pelo esptool.
 - Boot real aprovado: firmware `0.1.0`, chip correto e portal
   `G3X-Sense-Setup` iniciado.
 - Realtek conectado ao portal em 2,4 GHz, canal 1, sinal 100%.
-- RSSI Ligga validado: `ligga2` e `ligga5` a 100%; corrigido parser para não
+- RSSI do AP validado: redes 2,4 GHz e 5 GHz; corrigido parser para não
   confundir canal com “utilização do canal”.
 - Testes: **10 passed**; HTTP, WebSocket, parser, pipeline, calibração e UI.
 - Smoke de execução: `health=True`, `source=simulated`, campo com 400 células,
   Three.js local servido com HTTP 200.
-- Bloqueio final de hardware: o portal precisa receber a senha WiFi `ligga2`.
+- Bloqueio final de hardware: configurar senha WiFi em `wifi_secrets.h`.
   O CP210 ficou `phantom` depois de reset do driver e requer reconectar o cabo.
-- 2026-08-16 (tarde): cabo USB trocado → COM3 OK; firmware **0.1.1** com
-  `wifi_secrets.h` gravado; ESP32 conectou em **ligga2** (`192.168.18.14`,
-  canal 3, RSSI ~-46) e emitiu dezenas de frames `CSI:` na serial.
+- 2026-08-16 (tarde): cabo USB trocado → serial OK; firmware **0.1.1** com
+  `wifi_secrets.h` gravado; ESP32 conectou ao AP 2,4 GHz e emitiu frames `CSI:` na serial.
 - Bug UI "DESCONECTADO": faltava `ui/vendor/three.core.min.js` (three r180 é
   dividido em dois arquivos). O catch-all servia `index.html` com HTTP 200 para
   o asset ausente, quebrando o módulo ES em silêncio. Corrigido: arquivo baixado
@@ -185,8 +184,7 @@ Ligga/Twibi/vizinhos ──RSSI──> Realtek/netsh ──┘
   mas o score ficou majoritariamente abaixo de 1,15; baixar só o limiar causaria
   falsos positivos no período vazio.
 - Causa física corrigida no firmware **0.1.2**: callback CSI agora filtra apenas
-  o BSSID associado da `ligga2` (`C2:84:E0:86:CB:84`), em vez de misturar todo
-  transmissor ouvido no canal 3.
+  o BSSID do AP associado, em vez de misturar todo transmissor ouvido no canal.
 - Nova calibração filtrada de 20 min iniciada às 15:48, seguida de 10 min de
   ajuste automático do limiar pelo P99,5 do ruído vazio. Testes: **15 passed**.
 
@@ -201,8 +199,8 @@ Ligga/Twibi/vizinhos ──RSSI──> Realtek/netsh ──┘
 | UI/backend simulado | Aprovado ponta a ponta |
 | Firmware build | Aprovado |
 | Flash e boot real | Aprovado |
-| RSSI Realtek/Ligga | Aprovado |
-| CSI real → UI | Aprovado (`ligga2`, COM3, frames ao vivo) |
+| RSSI Realtek/AP | Aprovado |
+| CSI real → UI | Aprovado (SSID 2.4 GHz, serial, frames ao vivo) |
 | Logging/aprendizado | Aprovado para teste prolongado |
 
 O transporte CSI real está aprovado. A acurácia de chegada/saída precisa do
@@ -214,7 +212,7 @@ substitui uma fonte externa de verdade.
 1. Deixar servidor e ESP32 ligados durante várias horas.
 2. Conferir saída/chegada em `/api/events` e resumo em
    `/api/history/summary?hours=8`.
-3. Fazer ciclos de entrar/sair no caminho Ligga ↔ ESP32 e medir latência.
+3. Fazer ciclos de entrar/sair no caminho AP ↔ ESP32 e medir latência.
 4. Comparar falsos positivos e falhas usando `sensing.db`.
 5. (Opcional) Instalar ESP-IDF 5.3/5.4 e scaffold `firmware/g3x-csi-node/`
    com ping ICMP + LLTF-only + fila serial (substituir Arduino MVP).

@@ -117,7 +117,7 @@ HTML = r"""<!DOCTYPE html>
         <li><b>Distância ao baseline</b> — quão diferente o CSI está da sala vazia aprendida. Alto demais depois das 21h = baseline errado.</li>
         <li><b>Energia de movimento</b> — variação temporal. Sobe quando você anda; cai dormindo.</li>
         <li><b>Presença %</b> — fração dos frames do minuto acima do limiar. Melhor proxy visual do que “ocupado/vazio”.</li>
-        <li><b>RSSI</b> — força do link Ligga↔ESP32. Queda forte costuma ser movimento no caminho do sinal.</li>
+        <li><b>RSSI</b> — força do link AP↔ESP32. Queda forte costuma ser movimento no caminho do sinal.</li>
       </ul>
     </div>
   </section>

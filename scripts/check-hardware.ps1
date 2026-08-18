@@ -12,9 +12,9 @@ Get-NetAdapter |
     Where-Object { $_.InterfaceDescription -match "8812BU|Wireless|Wi-Fi" } |
     Format-Table Name, InterfaceDescription, Status, MacAddress -AutoSize
 
-Write-Host "`n[Ligga]"
+Write-Host "`n[WiFi scan]"
 $raw = netsh wlan show networks mode=bssid
-$raw | Select-String -Pattern "SSID \d+ : ligga|BSSID|Sinal|Signal|Canal|Channel" |
+$raw | Select-String -Pattern "SSID \d+ :|BSSID|Sinal|Signal|Canal|Channel" |
     Select-Object -First 40
 
 Write-Host "`n[Serviço WLAN]"

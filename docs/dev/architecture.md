@@ -1,13 +1,11 @@
-# G3X Sense — Documentação do sistema
+# G3x Wifi Scanner — Documentação do sistema
 
-**Scanner 3D via WiFi** próprio, inspirado no RuView, otimizado para os equipamentos e a rede da casa G3X.
+**Scanner 3D via WiFi** — presença e movimento por CSI, com dashboard local.
 
 | Campo | Valor |
 |-------|--------|
-| Pasta do projeto | `G3x Wifi/g3x-sense/` |
-| Referência | `G3x Wifi/RuView/` (estudo / reaproveitamento seletivo) |
-| Data deste doc | 2026-08-16 |
-| Status | Fase 0 — planejamento |
+| Pasta do projeto | `g3x-wifi-scanner/` |
+| Status | MVP v0.2 |
 
 ---
 
@@ -15,7 +13,7 @@
 
 Criar um sistema que:
 
-1. Usa o **WiFi da Ligga** como iluminador de rádio.
+1. Usa o **WiFi do roteador** como iluminador de rádio.
 2. Captura **CSI** (e/ou RSSI) com o **ESP32** e o **adaptador Realtek**.
 3. Processa no **PC** presença e movimento.
 4. Mostra no browser um **gráfico 3D** (ocupação / “fantasma” / heatmap) — sem câmera.
@@ -29,28 +27,25 @@ Criar um sistema que:
 
 ### 2.1 O que temos
 
-| Equipamento | Detalhe | Papel no G3X Sense |
-|-------------|---------|-------------------|
-| **Ligga** Huawei EG8145X6-10 | `192.168.18.1`, GPON, WiFi dual-band (`ligga2` / `ligga5`) | **Iluminador principal** |
-| **ESP32-D0WD-V3** rev 3.1 | COM3, flash 4 MB, MAC `b0:cb:d8:e9:a7:14`, softAP `ESP_E9A715` | **Sensor CSI** |
-| **UGREEN CM493** | Realtek **8812BU** AC1300 USB | **Scan RSSI / descoberta de BSSID** |
-| **PC Windows** | Ethernet `192.168.18.23`, Python 3.12, Node | Pipeline + UI 3D |
-| **Twibis** | Existem fisicamente, **hoje fora da rede** | Ver §4 |
+| Equipamento | Detalhe | Papel |
+|-------------|---------|--------|
+| **Roteador 2,4 GHz** | AP doméstico | **Iluminador principal** |
+| **ESP32-D0WD-V3** | COM serial, flash 4 MB | **Sensor CSI** |
+| **Adaptador WiFi USB** | Realtek 8812BU | **Scan RSSI auxiliar** |
+| **PC Windows** | Python 3.11+, browser | Pipeline + UI 3D |
 
 ### 2.2 O que já validamos no terminal
 
-- Login no painel Ligga (`Epuser`) — lista de clientes LAN.
-- Driver CP210x instalado — ESP32 em **COM3**.
-- `esptool flash-id`: chip **ESP32 clássico** (não S3) → firmware RuView **não** grava.
-- Realtek 8812BU OK: `wlansvc` running, **51 redes**, `ligga2`/`ligga5` a ~100%.
-- Sensing RuView UI rodou em modo **simulado** (`:3000` + `:8765`).
+- Driver CP210x instalado — ESP32 em porta serial.
+- `esptool flash-id`: chip **ESP32 clássico** (não S3).
+- Adaptador Realtek 8812BU OK para scan RSSI via `netsh`.
 
 ### 2.3 Limitações conhecidas
 
 | Limite | Impacto |
 |--------|---------|
 | ESP32 clássico ≠ ESP32-S3 | Sem binário pronto RuView; usamos ESP-CSI / firmware próprio |
-| Ligga sem API CSI | Só ilumina; não “vê” pessoas sozinho |
+| AP sem API CSI | Só ilumina; não “vê” pessoas sozinho |
 | Realtek sem CSI | Só RSSI (presença grosseira / calibração) |
 | PC sem WiFi interno | Dependemos do UGREEN para scan no ar |
 
@@ -60,7 +55,7 @@ Criar um sistema que:
 
 ```
                     ┌─────────────────────┐
-                    │  Ligga (AP WiFi)    │
+                    │  Roteador (AP WiFi) │
                     │  iluminador RF      │
                     └─────────┬───────────┘
                               │ pacotes 2.4 / 5 GHz
@@ -68,8 +63,8 @@ Criar um sistema que:
           ▼                   ▼                   ▼
    ┌─────────────┐    ┌──────────────┐    ┌──────────────┐
    │ ESP32 CSI   │    │ Realtek      │    │ (opcional)   │
-   │ sensor      │    │ 8812BU RSSI  │    │ Twibi mesh   │
-   │ COM3 / UDP  │    │ netsh scan   │    │ + iluminadores│
+   │ sensor      │    │ 8812BU RSSI  │    │ mesh AP      │
+   │ serial/UDP  │    │ netsh scan   │    │ extensores   │
    └──────┬──────┘    └──────┬───────┘    └──────────────┘
           │                  │
           └────────┬─────────┘
@@ -90,9 +85,9 @@ Criar um sistema que:
 
 | Componente | Iluminador? | Sensor? |
 |------------|-------------|---------|
-| Ligga | **Sim (principal)** | Não |
-| Twibi (se ligados **na mesh**) | Sim (extra) | Não |
-| Twibi só na tomada, **sem rede** | **Não** | Não |
+| Roteador/AP | **Sim (principal)** | Não |
+| Extensor mesh (se ligado **na rede**) | Sim (extra) | Não |
+| Extensor só na tomada, **sem rede** | **Não** | Não |
 | Realtek 8812BU | Só se gerar tráfego (secundário) | RSSI sim / CSI não |
 | ESP32 | SoftAP opcional | **CSI sim** |
 
@@ -100,17 +95,17 @@ Criar um sistema que:
 
 ## 4. Respostas às dúvidas atuais
 
-### 4.1 Twibi só na tomada, sem estar na rede — ajuda?
+### 4.1 Extensor só na tomada, sem estar na rede — ajuda?
 
 **Não (de forma útil).**
 
-- Desligados da mesh/Ligga, em geral **não retransmitem** a rede `ligga2`/`ligga5`.
+- Desligados da mesh do roteador, em geral **não retransmitem** a rede principal.
 - Podem ficar mudos ou subir um SSID próprio de fábrica — canal/SSID **diferentes**, sem sincronia com o modem.
-- O ESP32 alinhado à Ligga **não aproveita** esse RF como iluminador da mesma BSS.
+- O ESP32 alinhado ao AP principal **não aproveita** esse RF como iluminador da mesma BSS.
 
-**Para ajudar:** Twibis precisam estar **pareados/conectados** à rede Ligga (mesh ativo). Aí viram iluminadores extras (vários BSSIDs / melhor cobertura).
+**Para ajudar:** extensores precisam estar **pareados/conectados** à rede mesh (ativo). Aí viram iluminadores extras (vários BSSIDs / melhor cobertura).
 
-### 4.2 Modem Ligga a ~2 m do ESP32 — vai rodar bem?
+### 4.2 Roteador a ~2 m do ESP32 — vai rodar bem?
 
 **Roda, mas a geometria não é a ideal.**
 
@@ -127,32 +122,32 @@ Criar um sistema que:
 2. Fase 2: afastar ESP32 (ex.: 4–8 m, linha com a sala no meio) **sem** mudar o software.
 3. Manter PC no cabo; só o ESP32 muda de lugar (USB longo / fonte).
 
-### 4.3 Ligga como iluminador vs Realtek
+### 4.3 Roteador como iluminador vs Realtek
 
-- **Iluminador principal = Ligga.**
+- **Iluminador principal = roteador/AP.**
 - **Realtek** = mapa de redes + RSSI + opcionalmente gerar tráfego (ping) para **aumentar taxa de pacotes** que o ESP32 amostra — não substitui o modem.
 
 ### 4.4 Outros WiFi de vizinhos
 
 - **Sim, como bônus**, se estiverem no **mesmo canal** que o ESP32 escuta.
 - Canal diferente → invisíveis para o CSI daquele momento.
-- Realtek ajuda a escolher canal/BSSID fortes (`ligga2`/`ligga5`).
+- Realtek ajuda a escolher canal/BSSID fortes (SSIDs 2,4 GHz / 5 GHz).
 
 ---
 
 ## 5. O que reaproveitar do RuView
 
-Análise da pasta `RuView/` — o que é útil para o G3X Sense **sem** copiar o monólito Rust/S3.
+Análise da pasta `RuView/` — o que é útil para o G3x Wifi Scanner **sem** copiar o monólito Rust/S3.
 
 ### 5.1 Alta utilidade (estudar / adaptar)
 
-| Área RuView | Caminho | Uso no G3X Sense |
+| Área RuView | Caminho | Uso no G3x Wifi Scanner |
 |-------------|---------|------------------|
 | Pipeline RSSI + WS | `archive/v1/src/sensing/` (`ws_server.py`, `feature_extractor.py`, `classifier.py`, `rssi_collector.py`) | Base do coletor PC + JSON para UI |
 | Campo de sinal → grid | `generate_signal_field()` em `ws_server.py` | Entrada do heatmap 3D |
 | UI Sensing / Three.js | `ui/components/gaussian-splats.js`, `scene.js`, `signal-viz.js`, `SensingTab.js` | Referência visual 3D |
 | Serviço sensing | `ui/services/sensing.service.js` | Contrato WS (presence, features, signal_field) |
-| Conceito multi-AP | `v2/crates/wifi-densepose-wifiscan` | Quando houver Twibis na mesh / vários BSSIDs |
+| Conceito multi-AP | `v2/crates/wifi-densepose-wifiscan` | Quando houver extensores na mesh / vários BSSIDs |
 | Docs CSI / geometria | `docs/adr/` (ex. sensing, mesh, ESP32 audit) | Vocabulário e armadilhas |
 | Provisionamento NVS | `firmware/esp32-csi-node/provision.py` | Ideia de config WiFi sem reflash (adaptar p/ nosso firmware) |
 | UI simulado | `ui/` + mock | Prototipar 3D antes do CSI real |
@@ -169,15 +164,15 @@ Análise da pasta `RuView/` — o que é útil para o G3X Sense **sem** copiar o
 
 ### 5.3 Ideias a “roubar” (conceitos)
 
-1. **Iluminador + sensor separados** (AP Ligga + ESP32).
+1. **Iluminador + sensor separados** (AP + ESP32).
 2. **Fallback simulado** enquanto não há CSI.
 3. **Banner de fonte de dados** (LIVE / RECONNECTING / SIMULATED).
 4. **Calibration** (~30 s sala vazia) antes de detectar.
-5. **Multi-BSSID** quando Twibis voltarem à rede.
+5. **Multi-BSSID** quando extensores mesh estiverem na rede.
 
 ### 5.4 Caminhos externos alinhados ao nosso chip
 
-Como o RuView S3 não serve no D0WD-V3, o firmware G3X Sense deve basear-se em:
+Como o RuView S3 não serve no D0WD-V3, o firmware G3x Wifi Scanner deve basear-se em:
 
 - [espressif/esp-csi](https://github.com/espressif/esp-csi) — exemplo
   [`csi_recv_router`](https://github.com/espressif/esp-csi/tree/master/examples/get-started/csi_recv_router)
@@ -197,26 +192,26 @@ RuView continua como **escola de produto e UI**, não como firmware drop-in.
 
 ### Fase 0 — Documentação (atual)
 
-- [x] Pasta `g3x-sense/`
+- [x] Pasta `g3x-wifi-scanner/`
 - [x] Este documento
-- [x] Inventário e respostas Twibi / distância / RuView
+- [x] Inventário e respostas mesh / distância / RuView
 
 ### Fase 1 — MVP “sala viva” (1–2 semanas)
 
-- [ ] Firmware ESP32 clássico: CSI via ESP-CSI (STA na Ligga ou ping→router)
+- [ ] Firmware ESP32 clássico: CSI via ESP-CSI (STA no AP ou ping→router)
 - [ ] PC: leitor serial/UDP → features (variância, presença, movimento)
 - [ ] UI: sala 3D simples (chão + blob que cresce com movimento)
-- [ ] Realtek: script de monitor RSSI `ligga2`/`ligga5` (calibração)
+- [ ] Realtek: script de monitor RSSI (calibração)
 - [ ] Modo simulado se ESP32 desligado
 
 **Sucesso:** andar na sala → blob reage em &lt;2 s; sala vazia → quieto após calibração.
 
 ### Fase 2 — Geometria e estabilidade
 
-- [ ] Reposicionar ESP32 (mais longe da Ligga)
+- [ ] Reposicionar ESP32 (mais longe do roteador)
 - [ ] Calibração guiada na UI
 - [ ] Histórico / sparkline RSSI+CSI
-- [ ] Opcional: Twibis **na mesh** → multi-AP RSSI
+- [ ] Opcional: extensores **na mesh** → multi-AP RSSI
 
 ### Fase 3 — Upgrade opcional
 
@@ -229,7 +224,7 @@ RuView continua como **escola de produto e UI**, não como firmware drop-in.
 ## 7. Estrutura de pastas (planejada)
 
 ```
-g3x-sense/
+g3x-wifi-scanner/
 ├── README.md
 ├── docs/
 │   └── DOCUMENTACAO.md          ← este arquivo
@@ -241,8 +236,8 @@ g3x-sense/
 ├── ui/
 │   └── (Three.js — sala 3D)
 └── scripts/
-    ├── scan-ligga-rssi.ps1      ← Realtek / netsh
-    └── check-esp32.ps1          ← COM3 / flash-id
+    ├── scan-wifi-rssi.ps1       ← Realtek / netsh
+    └── check-esp32.ps1          ← serial / flash-id
 ```
 
 ---
@@ -252,11 +247,11 @@ g3x-sense/
 | Camada | Tecnologia |
 |--------|------------|
 | Firmware | ESP-IDF + ESP-CSI (target `esp32`) |
-| Serial | COM3, 115200+ (pyserial / esptool já no `.venv` do RuView ou venv próprio) |
-| PC | Python 3.12 (numpy, websockets, fastapi opcional) |
+| Serial | Porta serial, 115200+ (pyserial / esptool) |
+| PC | Python 3.11+ (numpy, websockets, fastapi opcional) |
 | UI | HTML + Three.js (sem React no MVP) |
 | RSSI auxiliar | `netsh wlan` via Realtek 8812BU |
-| Rede | SSID Ligga (`ligga2` / `ligga5`), ESP32 em 2.4 GHz de preferência no início |
+| Rede | SSID 2,4 GHz (preferencial no início) |
 
 ---
 
@@ -305,7 +300,7 @@ UI mapeia `signal_field` / `confidence` → posição/escala/opacidade do blob 3
 
 ## 10. Segurança e privacidade
 
-- Credenciais Ligga **não** vão commitadas neste repo.
+- Credenciais WiFi **não** vão commitadas neste repo.
 - CSI fica **local** (LAN); sem cloud no MVP.
 - Sensing por WiFi não grava imagem — alinhado ao discurso “sem câmera”.
 
@@ -316,10 +311,10 @@ UI mapeia `signal_field` / `confidence` → posição/escala/opacidade do blob 3
 | # | Decisão | Motivo |
 |---|--------|--------|
 | D1 | Projeto separado `g3x-sense`, não fork do RuView | Escopo menor; chip diferente |
-| D2 | Iluminador = Ligga | Já cobre a casa; sem CSI no modem |
+| D2 | Iluminador = roteador/AP | Cobertura da casa; sem CSI no modem |
 | D3 | Sensor = ESP32 clássico + ESP-CSI | Hardware que temos |
 | D4 | Realtek = auxiliar RSSI | Sem CSI no dongle |
-| D5 | Twibi só na tomada = ignorar até mesh | Não iluminam a BSS Ligga |
+| D5 | Extensor só na tomada = ignorar até mesh | Não iluminam a BSS principal |
 | D6 | 3D = ocupação/blob, não DensePose | Honestidade técnica no MVP |
 | D7 | Reaproveitar ideias/UI/sensing v1 do RuView | Acelera; evita reinventar WS+features |
 
@@ -327,7 +322,7 @@ UI mapeia `signal_field` / `confidence` → posição/escala/opacidade do blob 3
 
 ## 12. Próxima ação concreta
 
-1. Confirmar SSID/senha Ligga (2.4 GHz preferencial) para o ESP32 associar.
+1. Configurar SSID/senha WiFi (2.4 GHz preferencial) em `wifi_secrets.h`.
 2. Prototipar firmware ESP-CSI mínimo → serial.
 3. Adaptar coletor estilo `archive/v1/src/sensing` → WS.
 4. UI Three.js com um blob ligado ao `confidence` / `variance`.
@@ -341,7 +336,7 @@ Quando a Fase 1 começar, atualizar este documento com links de commits, portas 
 | Termo | Significado |
 |-------|-------------|
 | **CSI** | Channel State Information — amplitude/fase por subportadora |
-| **Iluminador** | Quem transmite WiFi (Ligga) |
+| **Iluminador** | Quem transmite WiFi (roteador/AP) |
 | **Sensor** | Quem mede CSI (ESP32) |
 | **RSSI** | Só força do sinal — grosso |
 | **BSS / BSSID** | Rede / MAC do AP |
@@ -350,4 +345,4 @@ Quando a Fase 1 começar, atualizar este documento com links de commits, portas 
 
 ---
 
-*G3X Sense — documento vivo. Atualizar a cada fase.*
+*G3x Wifi Scanner — documento vivo. Atualizar a cada fase.*
