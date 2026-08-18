@@ -1,0 +1,16 @@
+Metadata-Version: 2.4
+Name: g3x-wifi-scanner
+Version: 0.2.0
+Summary: G3x Wifi Scanner — local WiFi CSI presence sensing and 3D dashboard
+Requires-Python: >=3.11
+License-File: LICENSE
+Requires-Dist: fastapi>=0.115
+Requires-Dist: uvicorn[standard]>=0.32
+Requires-Dist: numpy>=1.26
+Requires-Dist: pyserial>=3.5
+Provides-Extra: dev
+Requires-Dist: pytest>=8.3; extra == "dev"
+Requires-Dist: pytest-asyncio>=0.24; extra == "dev"
+Requires-Dist: httpx>=0.28; extra == "dev"
+Requires-Dist: websockets>=14; extra == "dev"
+Dynamic: license-file

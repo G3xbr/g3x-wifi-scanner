@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#07111f" />
+    <meta name="description" content="G3x Wifi Scanner — detecção de presença via WiFi CSI, processamento local, sem câmera." />
+    <meta property="og:title" content="G3x Wifi Scanner" />
+    <meta property="og:description" content="Presença e movimento via perturbação WiFi — dashboard 3D local." />
+    <title>G3x Wifi Scanner</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/vendor/three.module.min.js",
+          "three/addons/controls/OrbitControls.js": "/vendor/OrbitControls.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img class="mark" src="/assets/favicon.svg" alt="" width="48" height="48" />
+        <div>
+          <h1>G3x Wifi Scanner</h1>
+          <p>Detecção de presença via WiFi · processamento local</p>
+        </div>
+      </div>
+      <div id="sourceBadge" class="badge disconnected"><span></span> DESCONECTADO</div>
+    </header>
+
+    <main>
+      <section id="viewport">
+        <canvas id="scene"></canvas>
+        <div class="scene-label ap">ROTEADOR · ILUMINADOR</div>
+        <div class="scene-label sensor">ESP32 · SENSOR CSI</div>
+        <div class="legend">
+          <div><i class="idle"></i> Ambiente</div>
+          <div><i class="presence"></i> Presença estimada</div>
+          <div><i class="motion"></i> Movimento</div>
+        </div>
+        <div class="disclaimer">Volume estimado por perturbação RF — não é posição física medida</div>
+      </section>
+
+      <aside>
+        <section class="hero-card" id="heroCard">
+          <div>
+            <span class="eyebrow">ESTADO DA SALA</span>
+            <strong id="roomState">AGUARDANDO</strong>
+          </div>
+          <div class="confidence-ring" id="confidenceRing">
+            <span id="confidenceValue">0%</span>
+          </div>
+        </section>
+
+        <section class="metrics">
+          <article>
+            <span>RSSI ESP32</span>
+            <strong id="rssi">—</strong>
+            <small>dBm</small>
+          </article>
+          <article>
+            <span>ENERGIA</span>
+            <strong id="motion">—</strong>
+            <small>movimento</small>
+          </article>
+          <article>
+            <span>VARIÂNCIA</span>
+            <strong id="variance">—</strong>
+            <small>temporal</small>
+          </article>
+          <article>
+            <span>CANAL</span>
+            <strong id="channel">—</strong>
+            <small>2,4 GHz</small>
+          </article>
+        </section>
+
+        <section class="panel calibration">
+          <div class="panel-title">
+            <span>CALIBRAÇÃO</span>
+            <b id="calibrationState">não calibrado</b>
+          </div>
+          <div class="progress"><i id="calibrationProgress"></i></div>
+          <p>Deixe o cômodo vazio durante a calibração.</p>
+          <button id="calibrateButton">Calibrar sala vazia</button>
+        </section>
+
+        <section class="panel learning">
+          <div class="panel-title">
+            <span>APRENDIZADO CONTÍNUO</span>
+            <b id="learningState">observando</b>
+          </div>
+          <p id="learningDetail">Aguardando telemetria de aprendizado...</p>
+          <div class="ap-list">
+            <div class="ap-row">
+              <b>Frames gravados</b>
+              <em id="storedFrames">0</em>
+              <span id="databaseSize">SQLite local</span>
+            </div>
+            <div class="ap-row">
+              <b>Último evento</b>
+              <em id="lastEvent">—</em>
+              <span id="lastEventTime">Nenhuma chegada/saída confirmada</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <span>EVENTOS RECENTES</span>
+            <b id="eventCount">0</b>
+          </div>
+          <div id="eventTimeline" class="event-timeline">
+            <p class="empty-state">Nenhum evento registrado ainda.</p>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <span>ILUMINADORES RSSI</span>
+            <b>Adaptador WiFi</b>
+          </div>
+          <div id="accessPoints" class="ap-list">
+            <p class="empty-state">Aguardando scan WiFi...</p>
+          </div>
+        </section>
+
+        <section class="panel telemetry">
+          <div class="panel-title">
+            <span>TELEMETRIA</span>
+            <b id="frameCount">0 frames</b>
+          </div>
+          <canvas id="chart"></canvas>
+        </section>
+      </aside>
+    </main>
+
+    <footer>
+      <span id="connectionDetail">Tentando conectar ao backend...</span>
+      <span>G3x Wifi Scanner v0.2 · processamento local</span>
+    </footer>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

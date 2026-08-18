@@ -1,0 +1,2 @@
+[console_scripts]
+g3x-wifi-scanner = g3x_wifi_scanner.__main__:main
