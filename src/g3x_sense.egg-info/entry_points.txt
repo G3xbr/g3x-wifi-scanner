@@ -1,2 +1,0 @@
-[console_scripts]
-g3x-sense = g3x_sense.__main__:main
